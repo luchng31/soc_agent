@@ -1,0 +1,206 @@
+name: soc-agent-w6
+
+x-app-env: &app-env
+  SOC_ENV: lab
+  SOC_LOG_LEVEL: info
+  SOC_DB_URL: postgresql://${SOC_DB_USER:-socagent}:${SOC_DB_PASSWORD:-socagent}@postgres:5432/${SOC_DB_NAME:-socagent}
+  SOC_AUTH_MODE: password
+  SOC_HUMAN_USERNAME: ${SOC_HUMAN_USERNAME:-}
+  SOC_HUMAN_PASSWORD: ${SOC_HUMAN_PASSWORD:-}
+  SOC_SESSION_SECRET: ${SOC_SESSION_SECRET:-}
+  SOC_SESSION_TTL_SECONDS: "28800"
+  # Set to 1 when the app is served over HTTPS so the session cookie carries the Secure flag.
+  SOC_SESSION_COOKIE_SECURE: ${SOC_SESSION_COOKIE_SECURE:-0}
+  SOC_RATE_LIMIT_PER_MINUTE: "120"
+  SOC_RATE_LIMIT_LOGIN_PER_MINUTE: "10"
+  SOC_SERVICE_TOKEN: ${SOC_SERVICE_TOKEN:-bare-service-delta4}
+  SOC_NEO4J_ENABLED: "1"
+  SOC_NEO4J_URI: bolt://neo4j:7687
+  SOC_NEO4J_USER: neo4j
+  SOC_NEO4J_PASSWORD: ${SOC_NEO4J_PASSWORD:-socagent}
+  SOC_NEO4J_DATABASE: neo4j
+  SOC_REDIS_ENABLED: "1"
+  SOC_REDIS_URL: redis://redis:6379/0
+  SOC_QUEUE_STREAM: soc:investigations
+  SOC_QUEUE_GROUP: soc-workers
+  SOC_QUEUE_DLQ_STREAM: soc:investigations:dead
+  SOC_QUEUE_MAX_ATTEMPTS: "3"
+  # SOC_QUEUE_RECLAIM_IDLE_MS is intentionally unset: the default derives from
+  # SOC_LLM_TIMEOUT (LLM timeout + 60s) so a slow job is never reclaimed and
+  # re-run while it is still executing.
+  SOC_WORKER_HEARTBEAT_KEY: soc:worker:heartbeat
+  SOC_WORKER_HEARTBEAT_TTL: "30"
+  SOC_MINIO_ENABLED: "1"
+  SOC_MINIO_ENDPOINT: minio:9000
+  SOC_MINIO_ACCESS_KEY: ${SOC_MINIO_ACCESS_KEY:-socagent}
+  SOC_MINIO_SECRET_KEY: ${SOC_MINIO_SECRET_KEY:-socagent-secret}
+  SOC_MINIO_SECURE: "0"
+  SOC_MINIO_BUCKET: soc-raw
+  SOC_MINIO_REPORT_BUCKET: soc-reports
+  SOC_OPA_ENABLED: "1"
+  SOC_OPA_URL: http://opa:8181
+  SOC_OPA_DECISION_PATH: soc/authz/decision
+  SOC_INVESTIGATION_AUTO: "0"
+  SOC_SEED_DEMO: "0"
+  SOC_MAX_REQUEST_BODY: "2097152"
+  SOC_LLM_BASE_URL: ${SOC_LLM_BASE_URL:-https://api.deepseek.com/v1}
+  SOC_LLM_API_KEY: ${SOC_LLM_API_KEY:-}
+  SOC_LLM_MODEL: ${SOC_LLM_MODEL:-deepseek-chat}
+  SOC_LLM_TEMPERATURE: "0.1"
+  SOC_LLM_MAX_TOKENS: "2048"
+  SOC_LLM_JSON_MODE: "1"
+  SOC_AGENT_MAX_STEPS: ${SOC_AGENT_MAX_STEPS:-8}
+  SOC_AGENT_MAX_TOOL_CALLS: ${SOC_AGENT_MAX_TOOL_CALLS:-6}
+  SOC_AGENT_MAX_TOKENS: ${SOC_AGENT_MAX_TOKENS:-16000}
+  SOC_AGENT_MAX_WALL_CLOCK: ${SOC_AGENT_MAX_WALL_CLOCK:-120}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${SOC_DB_NAME:-socagent}
+      POSTGRES_USER: ${SOC_DB_USER:-socagent}
+      POSTGRES_PASSWORD: ${SOC_DB_PASSWORD:-socagent}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SOC_DB_USER:-socagent} -d ${SOC_DB_NAME:-socagent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${SOC_NEO4J_PASSWORD:-socagent}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes:
+      - neo4jdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p ${SOC_NEO4J_PASSWORD:-socagent} 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${SOC_MINIO_ACCESS_KEY:-socagent}
+      MINIO_ROOT_PASSWORD: ${SOC_MINIO_SECRET_KEY:-socagent-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    restart: unless-stopped
+
+  opa:
+    image: openpolicyagent/opa:latest
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
+    volumes:
+      - ./policies:/policies:ro
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    command: ["python", "-m", "app_w6.migrate"]
+    environment:
+      <<: *app-env
+      SOC_SEED_DEMO: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      opa:
+        condition: service_started
+    restart: "no"
+
+  api:
+    build: .
+    command:
+      - uvicorn
+      - app_w6.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - ${SOC_FORWARDED_ALLOW_IPS:-127.0.0.1}
+    environment:
+      <<: *app-env
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      opa:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["python", "-m", "app_w6.worker"]
+    environment:
+      <<: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      opa:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  neo4jdata:
+  redisdata:
+  miniodata:

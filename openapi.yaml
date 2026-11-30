@@ -1,0 +1,1618 @@
+openapi: 3.1.0
+info:
+  title: SOC-Agent API
+  version: 0.4.0
+  description: |
+    证据驱动的 SOC 告警调查与受控响应 API。
+    传输契约以本文件为准；持久化对象以 schemas/*.schema.json 为准。
+    本地裸机应用仅实现裸机子集；本文件描述目标栈 HTTP 契约。
+servers:
+  - url: http://localhost:8080
+    description: 本地开发
+tags:
+  - name: alerts
+  - name: cases
+  - name: claims
+  - name: actions
+  - name: fp
+  - name: audit
+  - name: agent
+  - name: system
+security:
+  - bearerAuth: []
+  - cookieAuth: []
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      operationId: healthz
+      security: []
+      summary: 健康检查
+      responses:
+        "200":
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version, time]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  version:
+                    type: string
+                  time:
+                    type: string
+                    format: date-time
+  /v1/auth/session:
+    post:
+      tags: [system]
+      operationId: createAuthSession
+      security: []
+      summary: 建立会话（password 模式使用账号密码，遗留模式使用 token）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionLoginIn"
+      responses:
+        "200":
+          description: 已设置 HttpOnly 会话 Cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          description: 未配置登录账号或会话密钥
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/alerts:
+    post:
+      tags: [alerts]
+      operationId: ingestAlert
+      summary: 接入告警并创建/合并 Case
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertIngest"
+      responses:
+        "202":
+          description: 已接收
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alert_id, case_id, deduplicated]
+                properties:
+                  alert_id:
+                    type: string
+                    format: uuid
+                  case_id:
+                    type: string
+                    format: uuid
+                  deduplicated:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/Internal"
+  /v1/cases:
+    get:
+      tags: [cases]
+      operationId: listCases
+      summary: 查询 Case 列表
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/CaseStatus"
+        - name: severity
+          in: query
+          schema:
+            $ref: "#/components/schemas/Severity"
+        - name: scenario_id
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Case 列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Case"
+                  next_cursor:
+                    type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/cases/{case_id}:
+    get:
+      tags: [cases]
+      operationId: getCase
+      summary: 查询 Case 详情
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: Case 详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/cases/{case_id}/triage:
+    post:
+      tags: [cases]
+      operationId: startTriage
+      summary: 启动分诊
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                priority:
+                  type: string
+                  enum: [low, normal, high, urgent]
+      responses:
+        "202":
+          description: 已排队
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/cases/{case_id}/agent/triage:
+    post:
+      tags: [agent]
+      operationId: startAgentTriage
+      summary: LangGraph Triage Agent 启动分诊
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "202":
+          description: 已入队或在后台执行
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [case_id, node, queued]
+                properties:
+                  case_id:
+                    type: string
+                    format: uuid
+                  node:
+                    type: string
+                    const: triage
+                  queued:
+                    type: boolean
+                  message_id:
+                    type: [string, "null"]
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          description: LLM 未配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/cases/{case_id}/agent/run:
+    post:
+      tags: [agent]
+      operationId: startAgentCase
+      summary: LangGraph 多 Agent 调查（Planner → Investigator → Verifier → Responder）
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "202":
+          description: 已入队或在后台执行
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [case_id, node, queued]
+                properties:
+                  case_id:
+                    type: string
+                    format: uuid
+                  node:
+                    type: string
+                    const: case
+                  queued:
+                    type: boolean
+                  message_id:
+                    type: [string, "null"]
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          description: LLM 未配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/cases/{case_id}/agent/runs:
+    get:
+      tags: [agent]
+      operationId: listAgentRuns
+      summary: 查询 Agent 节点运行记录
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: 节点运行记录
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [run_id, node, agent, step, status]
+                      properties:
+                        run_id:
+                          type: string
+                          format: uuid
+                        node:
+                          type: string
+                        agent:
+                          type: string
+                        node_run_id:
+                          type: string
+                        step:
+                          type: integer
+                          minimum: 1
+                        status:
+                          type: string
+                          enum: [running, completed, failed]
+                        model:
+                          type: [string, "null"]
+                        prompt_version:
+                          type: [string, "null"]
+                        output:
+                          type: [object, "null"]
+                        error:
+                          type: [string, "null"]
+                        input_tokens:
+                          type: integer
+                          minimum: 0
+                        output_tokens:
+                          type: integer
+                          minimum: 0
+                        latency_ms:
+                          type: [integer, "null"]
+                          minimum: 0
+                        started_at:
+                          type: string
+                          format: date-time
+                        finished_at:
+                          type: [string, "null"]
+                          format: date-time
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/cases/{case_id}/investigations:
+    post:
+      tags: [cases]
+      operationId: startInvestigation
+      summary: 启动调查
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                focus_claim_id:
+                  type: string
+                  format: uuid
+                max_steps:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                  default: 12
+      responses:
+        "202":
+          description: 已排队
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/cases/{case_id}/investigate:
+    post:
+      tags: [cases]
+      operationId: investigateCase
+      summary: 按需调查并从日志平台拉取证据
+      description: |
+        读取 Case 告警与 Claim 实体，按 source_type 分页查询外部日志平台，
+        将命中规范化为 Evidence、关联 Claim、更新证据快照并重跑 CEV。
+        `analyst` 与 `approver` 均可调用（只读 L0 操作）。
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvestigateRequest"
+      responses:
+        "200":
+          description: 调查完成
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [case_id, trace_id, investigation]
+                properties:
+                  case_id:
+                    type: string
+                    format: uuid
+                  trace_id:
+                    type: string
+                  investigation:
+                    $ref: "#/components/schemas/InvestigationResult"
+                additionalProperties: false
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/ToolFailed"
+        "503":
+          description: 调查器未配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/cases/{case_id}/graph:
+    get:
+      tags: [cases]
+      operationId: getCaseGraph
+      summary: 查询证据图
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: 证据图
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Graph"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/cases/{case_id}/claims/{claim_id}/verify:
+    post:
+      tags: [claims]
+      operationId: verifyClaim
+      summary: 触发 CEV
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - $ref: "#/components/parameters/ClaimId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: 验证结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Claim"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/cases/{case_id}/actions:
+    post:
+      tags: [actions]
+      operationId: proposeAction
+      summary: 提出响应动作
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActionProposal"
+      responses:
+        "201":
+          description: 已提出
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+        "403":
+          $ref: "#/components/responses/PolicyDenied"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/actions/{action_id}:
+    get:
+      tags: [actions]
+      operationId: getAction
+      summary: 查询动作详情
+      parameters:
+        - $ref: "#/components/parameters/ActionId"
+      responses:
+        "200":
+          description: 动作详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/actions/{action_id}/approve:
+    post:
+      tags: [actions]
+      operationId: approveAction
+      summary: 审批 L2 动作
+      parameters:
+        - $ref: "#/components/parameters/ActionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalRequest"
+      responses:
+        "200":
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+        "403":
+          $ref: "#/components/responses/PolicyDenied"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/actions/{action_id}/execute:
+    post:
+      tags: [actions]
+      operationId: executeAction
+      summary: 执行已批准动作
+      parameters:
+        - $ref: "#/components/parameters/ActionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dry_run:
+                  type: boolean
+                  default: false
+              additionalProperties: false
+      responses:
+        "200":
+          description: 执行结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+        "403":
+          $ref: "#/components/responses/PolicyDenied"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "502":
+          $ref: "#/components/responses/ToolFailed"
+  /v1/actions/{action_id}/rollback:
+    post:
+      tags: [actions]
+      operationId: rollbackAction
+      summary: 回滚动作
+      parameters:
+        - $ref: "#/components/parameters/ActionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              additionalProperties: false
+      responses:
+        "200":
+          description: 回滚结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/cases/{case_id}/fp-check:
+    post:
+      tags: [fp]
+      operationId: checkFalsePositiveRegistry
+      summary: 查询误报裁决记忆（命中则生成 CEV 证据 claim）
+      description: 读取即证据、非管线绕过；命中会落 analyst_verdict 证据与 observation claim 并经 CEV 校验。
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: 命中与裁决结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hit]
+                properties:
+                  hit:
+                    type: boolean
+                  verdict_id:
+                    type: string
+                    format: uuid
+                  fingerprint_hash:
+                    type: string
+                  claim:
+                    type: object
+                    properties:
+                      claim_id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum: [proposed, supported, refuted, insufficient, superseded]
+                      reused:
+                        type: boolean
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Conflict"
+  /v1/fp/{verdict_id}/revoke:
+    post:
+      tags: [fp]
+      operationId: revokeFalsePositiveVerdict
+      summary: 撤销误报裁决（仅审批人）
+      parameters:
+        - $ref: "#/components/parameters/VerdictId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              additionalProperties: false
+      responses:
+        "200":
+          description: 撤销后的裁决
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verdict]
+                properties:
+                  verdict:
+                    type: object
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/cases/{case_id}/close:
+    post:
+      tags: [cases]
+      operationId: closeCase
+      summary: 人工结案
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseCaseRequest"
+      responses:
+        "200":
+          description: 已结案
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/cases/{case_id}/audit:
+    get:
+      tags: [audit]
+      operationId: listAudit
+      summary: 查询审计事件
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 审计事件
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditEvent"
+                  next_cursor:
+                    type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/cases/{case_id}/audit/verify:
+    get:
+      tags: [audit]
+      operationId: verifyAudit
+      summary: 校验审计 hash chain
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: 校验结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditVerification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/cases/{case_id}/report:
+    get:
+      tags: [cases]
+      operationId: getCaseReport
+      summary: 导出 Case 报告
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [markdown, json]
+            default: markdown
+      responses:
+        "200":
+          description: 报告
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 自动化/AI 使用服务端配置的 service token
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: soc_session
+      description: 人工登录后获得的 HttpOnly 会话 Cookie
+  parameters:
+    CaseId:
+      name: case_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClaimId:
+      name: claim_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ActionId:
+      name: action_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VerdictId:
+      name: verdict_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+  responses:
+    BadRequest:
+      description: 请求不合法
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: 请求频率超限
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: 角色不足
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: 状态或幂等冲突
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unprocessable:
+      description: 业务语义不合法
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PolicyDenied:
+      description: 策略拒绝
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ToolFailed:
+      description: 工具或执行器失败
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Internal:
+      description: 内部错误
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    SessionLoginIn:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          writeOnly: true
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: 遗留 token 登录字段；password 模式忽略
+    LoginResult:
+      type: object
+      required: [actor_id, role, source]
+      properties:
+        actor_id:
+          type: string
+        role:
+          type: string
+          enum: [analyst, approver, admin, service]
+        source:
+          type: string
+    Severity:
+      type: string
+      enum: [low, medium, high, critical]
+    CaseStatus:
+      type: string
+      enum: [new, triaged, investigating, verifying, awaiting_approval, executing, contained, closed, needs_human]
+    ClaimType:
+      type: string
+      enum: [observation, inference, hypothesis, attribution, impact, action_rationale]
+    ClaimStatus:
+      type: string
+      enum: [proposed, supported, refuted, insufficient, superseded]
+    RiskTier:
+      type: string
+      enum: [L0, L1, L2, L3]
+    ActionStatus:
+      type: string
+      enum: [proposed, pending_approval, approved, rejected, executing, executed, failed, rolled_back, blocked_by_policy]
+    Entity:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [host, user, ip, domain, file, process, cloud_resource, other]
+        value:
+          type: string
+          minLength: 1
+          maxLength: 512
+        role:
+          type: string
+          enum: [source, target, actor, victim, related]
+      additionalProperties: false
+    AlertIngest:
+      type: object
+      required: [alert_id, source, source_type, title, severity, observed_at, entities, raw_ref, dedup_key]
+      properties:
+        alert_id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          minLength: 1
+          maxLength: 128
+        source_type:
+          type: string
+          enum: [alert, edr, ndr, waf, identity, asset, threat_intel, sandbox, ticket, knowledge, other, analyst_verdict]
+        rule_id:
+          type: string
+          maxLength: 256
+        title:
+          type: string
+          minLength: 1
+          maxLength: 512
+        description:
+          type: string
+          maxLength: 8000
+        severity:
+          $ref: "#/components/schemas/Severity"
+        observed_at:
+          type: string
+          format: date-time
+        entities:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Entity"
+        raw_ref:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        dedup_key:
+          type: string
+          minLength: 1
+          maxLength: 512
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        taint:
+          type: string
+          enum: [trusted, untrusted, mixed]
+          default: untrusted
+      additionalProperties: false
+    InvestigateRequest:
+      type: object
+      description: 空对象即可；平台地址、token、来源与预算均来自环境变量。
+      additionalProperties: false
+    InvestigationClaimResult:
+      type: object
+      required: [claim_id, claim_type, status, source_groups]
+      properties:
+        claim_id:
+          type: string
+          format: uuid
+        claim_type:
+          $ref: "#/components/schemas/ClaimType"
+        status:
+          $ref: "#/components/schemas/ClaimStatus"
+        source_groups:
+          type: array
+          items:
+            type: string
+      additionalProperties: false
+    InvestigationResult:
+      type: object
+      required: [sources_queried, evidence_added, links_added, platform_hits_total, claims]
+      properties:
+        sources_queried:
+          type: array
+          items:
+            type: string
+        evidence_added:
+          type: integer
+          minimum: 0
+        links_added:
+          type: integer
+          minimum: 0
+        platform_hits_total:
+          type: integer
+          minimum: 0
+        source_status:
+          type: object
+          description: per-source collection outcome; a failed source keeps its partial hits
+          additionalProperties:
+            type: object
+            required: [ok, hits]
+            properties:
+              ok:
+                type: boolean
+              detail:
+                type: string
+              hits:
+                type: integer
+                minimum: 0
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvestigationClaimResult"
+      additionalProperties: false
+    Case:
+      type: object
+      required: [case_id, title, status, severity, state_version, created_at, updated_at]
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        severity:
+          $ref: "#/components/schemas/Severity"
+        scenario_id:
+          type: string
+        evidence_snapshot_hash:
+          type: string
+          pattern: "^sha256:[a-f0-9]{64}$"
+        state_version:
+          type: integer
+          minimum: 1
+        resolution:
+          type: string
+          enum: [true_positive, false_positive, duplicate, risk_accepted, other]
+        closed_at:
+          type: string
+          format: date-time
+        alert_count:
+          type: integer
+          minimum: 0
+        evidence_count:
+          type: integer
+          minimum: 0
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/Claim"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Action"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    Evidence:
+      type: object
+      required: [evidence_id, case_id, source_type, source_group, source, observed_at, collected_at, content_hash, trust, entity_refs, summary]
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        source_type:
+          type: string
+          enum: [alert, edr, ndr, waf, identity, asset, threat_intel, sandbox, ticket, knowledge, other, analyst_verdict]
+        source_group:
+          type: string
+          minLength: 1
+          maxLength: 64
+        source:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+        collected_at:
+          type: string
+          format: date-time
+        content_hash:
+          type: string
+          pattern: "^sha256:[a-f0-9]{64}$"
+        trust:
+          type: string
+          enum: [trusted, untrusted, mixed, derived]
+        entity_refs:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        raw_ref:
+          type: string
+        tool_call_id:
+          type: string
+          format: uuid
+        derived_from:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    Claim:
+      type: object
+      required: [claim_id, case_id, claim_type, text, status, confidence, evidence_ids, counter_evidence_ids, created_by, created_at]
+      properties:
+        claim_id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        claim_type:
+          $ref: "#/components/schemas/ClaimType"
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        status:
+          $ref: "#/components/schemas/ClaimStatus"
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        counter_evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        verified_at:
+          type: string
+          format: date-time
+        verifier_notes:
+          type: string
+          maxLength: 4000
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              status:
+                const: supported
+            required: [status]
+          then:
+            properties:
+              evidence_ids:
+                minItems: 1
+        - if:
+            properties:
+              status:
+                const: refuted
+            required: [status]
+          then:
+            properties:
+              counter_evidence_ids:
+                minItems: 1
+    ActionTargetInput:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [host, user, ip, domain, file, process, cloud_resource, other]
+        value:
+          type: string
+          minLength: 1
+          maxLength: 512
+      additionalProperties: false
+      description: 只提交目标标识；protected/in_scope 由服务端解析，客户端值被忽略。
+    ActionTarget:
+      type: object
+      required: [type, value, protected, in_scope]
+      properties:
+        type:
+          type: string
+          enum: [host, user, ip, domain, file, process, cloud_resource, other]
+        value:
+          type: string
+          minLength: 1
+        protected:
+          type: boolean
+        in_scope:
+          type: boolean
+      additionalProperties: false
+      description: 服务端解析后的目标快照。
+    RollbackPlan:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          minLength: 1
+        params:
+          type: object
+          additionalProperties: true
+        estimated_seconds:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    Approval:
+      type: object
+      required: [status, approver, decided_at, evidence_snapshot_hash]
+      properties:
+        approval_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [approved, rejected]
+        decision:
+          type: string
+          enum: [approved, rejected]
+        approver:
+          type: string
+        reason:
+          type: string
+        evidence_snapshot_hash:
+          type: string
+          pattern: "^sha256:[a-f0-9]{64}$"
+        decided_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              status:
+                const: approved
+            required: [status]
+          then:
+            required: [expires_at]
+    Action:
+      type: object
+      required: [action_id, case_id, claim_id, action_type, risk_tier, target, params, status, requested_by, idempotency_key, evidence_snapshot_hash, created_at, updated_at]
+      properties:
+        action_id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        claim_id:
+          type: string
+          format: uuid
+        action_type:
+          type: string
+        risk_tier:
+          $ref: "#/components/schemas/RiskTier"
+        target:
+          $ref: "#/components/schemas/ActionTarget"
+        params:
+          type: object
+          additionalProperties: true
+        rollback_plan:
+          $ref: "#/components/schemas/RollbackPlan"
+        status:
+          $ref: "#/components/schemas/ActionStatus"
+        requested_by:
+          type: string
+        idempotency_key:
+          type: string
+        evidence_snapshot_hash:
+          type: string
+        approval:
+          $ref: "#/components/schemas/Approval"
+        dry_run:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        executed_at:
+          type: string
+          format: date-time
+        rolled_back_at:
+          type: string
+          format: date-time
+        error:
+          type: string
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              risk_tier:
+                enum: [L1, L2]
+            required: [risk_tier]
+          then:
+            required: [rollback_plan]
+        - if:
+            properties:
+              risk_tier:
+                const: L3
+            required: [risk_tier]
+          then:
+            properties:
+              status:
+                const: blocked_by_policy
+        - if:
+            properties:
+              status:
+                enum: [approved, executing, executed]
+              risk_tier:
+                const: L2
+            required: [status, risk_tier]
+          then:
+            required: [approval]
+        - if:
+            properties:
+              status:
+                const: executed
+            required: [status]
+          then:
+            required: [executed_at]
+        - if:
+            properties:
+              status:
+                const: rolled_back
+            required: [status]
+          then:
+            required: [rollback_plan, rolled_back_at]
+    ActionProposal:
+      type: object
+      required: [claim_id, action_type, risk_tier, target, params, idempotency_key]
+      properties:
+        claim_id:
+          type: string
+          format: uuid
+        action_type:
+          type: string
+        risk_tier:
+          $ref: "#/components/schemas/RiskTier"
+        target:
+          $ref: "#/components/schemas/ActionTargetInput"
+        params:
+          type: object
+          additionalProperties: true
+        rollback_plan:
+          $ref: "#/components/schemas/RollbackPlan"
+        idempotency_key:
+          type: string
+          minLength: 8
+          maxLength: 128
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              risk_tier:
+                enum: [L1, L2]
+            required: [risk_tier]
+          then:
+            required: [rollback_plan]
+    ApprovalRequest:
+      type: object
+      required: [decision, reason, evidence_snapshot_hash]
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        evidence_snapshot_hash:
+          type: string
+          pattern: "^sha256:[a-f0-9]{64}$"
+        false_positive_registration:
+          type: object
+          description: 裁决留痕（仅 decision=rejected 时生效，需审批人角色；AI 自动标注被禁止）
+          required: [ttl_seconds]
+          properties:
+            ttl_seconds:
+              type: integer
+              minimum: 60
+              maximum: 604800
+              description: 误报指纹记忆有效期（60 秒 .. 7 天）
+          additionalProperties: false
+      additionalProperties: false
+    GraphNode:
+      type: object
+      required: [id, type, label, properties]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        label:
+          type: string
+        properties:
+          type: object
+          additionalProperties: true
+      additionalProperties: false
+    GraphEdge:
+      type: object
+      required: [id, type, source, target, properties]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        properties:
+          type: object
+          additionalProperties: true
+      additionalProperties: false
+    Graph:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+      additionalProperties: false
+    AuditEvent:
+      type: object
+      required: [event_id, trace_id, case_id, event_seq, actor, event_type, occurred_at, payload, prev_hash, event_hash]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        trace_id:
+          type: string
+        case_id:
+          type: string
+          format: uuid
+        event_seq:
+          type: integer
+          minimum: 1
+        actor:
+          type: string
+        event_type:
+          type: string
+          enum: [case.created, alert.ingested, case.status_changed, agent.step, tool.called, evidence.added, claim.created, claim.verified, case.evidence_snapshot_updated, action.proposed, approval.recorded, action.executed, action.failed, action.rolled_back, policy.denied, case.closed]
+        occurred_at:
+          type: string
+          format: date-time
+        payload:
+          type: object
+          additionalProperties: true
+        prev_hash:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        event_hash:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+      additionalProperties: false
+    CloseCaseRequest:
+      type: object
+      required: [resolution, reason, expected_state_version]
+      properties:
+        resolution:
+          type: string
+          enum: [true_positive, false_positive, duplicate, risk_accepted, other]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        expected_state_version:
+          type: integer
+          minimum: 1
+      additionalProperties: false
+    AuditVerification:
+      type: object
+      required: [valid, event_count, head_hash, checked_at]
+      properties:
+        valid:
+          type: boolean
+        event_count:
+          type: integer
+          minimum: 0
+        head_hash:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        checked_at:
+          type: string
+          format: date-time
+        first_broken_seq:
+          type: [integer, "null"]
+          minimum: 1
+      additionalProperties: false
+    CaseReport:
+      type: object
+      required: [case, evidence, claims, actions, audit, generated_at, version]
+      properties:
+        case:
+          $ref: "#/components/schemas/Case"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/Evidence"
+        claims:
+          type: array
+          items:
+            $ref: "#/components/schemas/Claim"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Action"
+        audit:
+          type: object
+          required: [event_count, head_hash, chain_valid]
+          properties:
+            event_count:
+              type: integer
+              minimum: 0
+            head_hash:
+              type: string
+              pattern: "^[a-f0-9]{64}$"
+            chain_valid:
+              type: boolean
+          additionalProperties: false
+        investigations:
+          type: object
+          description: 仅在 Case 至少有一次调查审计事件时出现。
+          additionalProperties: true
+        generated_at:
+          type: string
+          format: date-time
+        version:
+          type: string
+      additionalProperties: false
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, trace_id]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            trace_id:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          additionalProperties: false
+      additionalProperties: false
