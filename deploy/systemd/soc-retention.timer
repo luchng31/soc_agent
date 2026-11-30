@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SOC-Agent retention daily
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=soc-retention.service
+
+[Install]
+WantedBy=timers.target

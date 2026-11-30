@@ -1,0 +1,16 @@
+[Unit]
+Description=SOC-Agent retention and archive job
+Documentation=file:///opt/soc-agent/docs/部署/06_运维可靠性.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=soc-agent
+Group=soc-agent
+WorkingDirectory=/opt/soc-agent
+EnvironmentFile=-/etc/soc-agent/soc.env
+ExecStart=/opt/soc-agent/.venv/bin/python scripts/retention.py --apply
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
