@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f5f7">
+  <title>SOC-Agent · AgentSOC AI 调查台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">跳到主内容</a>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-text">
+          <strong>SOC-Agent</strong>
+          <span>AgentSOC · AI 分析链路</span>
+        </div>
+      </div>
+
+      <div class="ai-status" aria-label="AI 分析引擎说明" title="结论必须引用判断与证据">
+        <span class="ai-status-dot" aria-hidden="true"></span>
+        <span class="ai-status-label">AI 分析引擎</span>
+        <span class="ai-status-tag">证据约束</span>
+      </div>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#/dashboard" data-nav="dashboard">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke-width="1.5"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg>
+          <span>看板</span>
+        </a>
+        <a href="#/cases" data-nav="cases">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke-width="1.5"><rect x="3" y="3" width="14" height="4"/><rect x="3" y="9" width="14" height="4"/><rect x="3" y="15" width="14" height="2"/></svg>
+          <span>案件队列</span>
+        </a>
+        <a href="#/approvals" data-nav="approvals">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke-width="1.5"><rect x="3" y="3" width="14" height="14"/><path d="M6.5 10.2l2.4 2.4 4.7-5"/></svg>
+          <span>审批台</span>
+        </a>
+        <a href="#/audit" data-nav="audit">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke-width="1.5"><path d="M5 2.5h7l3 3V17.5H5z"/><path d="M12 2.5v3h3"/><path d="M7.5 10h5M7.5 13h5"/></svg>
+          <span>审计与报告</span>
+        </a>
+      </nav>
+
+      <div class="env-block">
+        <div class="env-head">
+          <span class="env-dot" aria-hidden="true"></span>
+          <span class="env-label">本地环境</span>
+        </div>
+        <p class="env-meta">Python stdlib · SQLite</p>
+        <p class="env-meta">审批与执行由服务端校验</p>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="utility-bar">
+        <div class="crumbs" aria-label="当前位置">
+          <span class="crumbs-root">AgentSOC</span>
+          <span class="crumbs-sep" aria-hidden="true">/</span>
+          <strong id="context-title">案件队列</strong>
+        </div>
+        <div class="actor-box">
+          <span class="actor-label">身份</span>
+          <span class="actor-sep" aria-hidden="true">·</span>
+          <output id="actor-value" title="登录后由服务端会话决定">未登录</output>
+          <button type="button" id="logout-button" class="ghost small" hidden>退出</button>
+        </div>
+      </header>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden>
+        <span id="error-text"></span>
+        <button type="button" id="error-close" aria-label="关闭错误提示">关闭</button>
+      </div>
+
+      <main id="app" tabindex="-1">
+        <p class="loading">正在加载 AI 调查台...</p>
+      </main>
+
+      <footer class="footer">
+        <span>AgentSOC local · 每条结论可追溯至判断与证据</span>
+        <span>AI 只做研判，审批与执行仍由服务端校验</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
