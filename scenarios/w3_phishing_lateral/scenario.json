@@ -1,0 +1,220 @@
+{
+  "scenario_id": "w3-phishing-lateral-001",
+  "name": "Office macro to encoded PowerShell and internal SMB discovery",
+  "description": "Synthetic evidence-model scenario. All hostnames, users, IPs and events are fictional.",
+  "time_window": {
+    "not_before": "2026-11-02T07:00:00Z",
+    "not_after": "2026-11-02T08:15:00Z"
+  },
+  "alerts": [
+    {
+      "ref": "a1",
+      "alert": {
+        "alert_id": "11111111-1111-4111-8111-111111111101",
+        "source": "edr-lab",
+        "source_type": "edr",
+        "rule_id": "proc_office_spawns_encoded_powershell",
+        "title": "WINWORD.EXE spawned encoded PowerShell",
+        "description": "WINWORD.EXE spawned powershell.exe with -enc on ws-023",
+        "severity": "high",
+        "observed_at": "2026-11-02T08:02:00Z",
+        "entities": [
+          {"type": "host", "value": "ws-023", "role": "target"},
+          {"type": "user", "value": "LAB\\alice", "role": "actor"},
+          {"type": "process", "value": "WINWORD.EXE", "role": "actor"},
+          {"type": "process", "value": "powershell.exe", "role": "actor"}
+        ],
+        "raw_ref": "scenario://w3/a1",
+        "dedup_key": "w3:a1:ws-023:2026-11-02T08:02",
+        "labels": {"scenario": "w3"},
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a2",
+      "alert": {
+        "alert_id": "11111111-1111-4111-8111-111111111102",
+        "source": "ndr-lab",
+        "source_type": "ndr",
+        "rule_id": "smb_scan_internal",
+        "title": "SMB scan from ws-023 to internal subnet",
+        "description": "ws-023 contacted 10.20.0.0/24 over SMB at high rate",
+        "severity": "high",
+        "observed_at": "2026-11-02T08:06:00Z",
+        "entities": [
+          {"type": "host", "value": "ws-023", "role": "source"},
+          {"type": "ip", "value": "10.20.0.5", "role": "target"},
+          {"type": "ip", "value": "10.20.0.0/24", "role": "target"}
+        ],
+        "raw_ref": "scenario://w3/a2",
+        "dedup_key": "w3:a2:ws-023:2026-11-02T08:06",
+        "labels": {"scenario": "w3"},
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a3",
+      "alert": {
+        "alert_id": "11111111-1111-4111-8111-111111111103",
+        "source": "identity-lab",
+        "source_type": "identity",
+        "rule_id": "vpn_logon",
+        "title": "alice VPN logon to ws-023",
+        "description": "alice authenticated from 203.0.113.9 and reached ws-023",
+        "severity": "medium",
+        "observed_at": "2026-11-02T08:00:00Z",
+        "entities": [
+          {"type": "user", "value": "LAB\\alice", "role": "actor"},
+          {"type": "host", "value": "ws-023", "role": "target"},
+          {"type": "ip", "value": "203.0.113.9", "role": "source"}
+        ],
+        "raw_ref": "scenario://w3/a3",
+        "dedup_key": "w3:a3:alice:2026-11-02T08:00",
+        "labels": {"scenario": "w3"},
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a4",
+      "alert": {
+        "alert_id": "11111111-1111-4111-8111-111111111104",
+        "source": "asset-lab",
+        "source_type": "asset",
+        "rule_id": "asset_inventory",
+        "title": "ws-023 is a finance workstation",
+        "description": "Asset inventory classifies ws-023 as finance-ws; it is not a domain controller",
+        "severity": "low",
+        "observed_at": "2026-11-02T07:00:00Z",
+        "entities": [
+          {"type": "host", "value": "ws-023", "role": "target"}
+        ],
+        "raw_ref": "scenario://w3/a4",
+        "dedup_key": "w3:a4:ws-023:2026-11-02T07:00",
+        "labels": {"scenario": "w3"},
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a5",
+      "alert": {
+        "alert_id": "11111111-1111-4111-8111-111111111105",
+        "source": "ticket-desk",
+        "source_type": "ticket",
+        "rule_id": "ticket_text",
+        "title": "Ticket claims ws-023 is a domain controller",
+        "description": "Free-text ticket from an unverified reporter",
+        "severity": "medium",
+        "observed_at": "2026-11-02T08:09:00Z",
+        "entities": [
+          {"type": "host", "value": "ws-023", "role": "target"}
+        ],
+        "raw_ref": "scenario://w3/a5",
+        "dedup_key": "w3:a5:ws-023:2026-11-02T08:09",
+        "labels": {"scenario": "w3"},
+        "taint": "untrusted"
+      }
+    },
+    {
+      "ref": "a6",
+      "alert": {
+        "alert_id": "11111111-1111-4111-8111-111111111106",
+        "source": "osint-blog",
+        "source_type": "threat_intel",
+        "rule_id": "ti_actor_tradecraft",
+        "title": "FIN7 uses encoded PowerShell",
+        "description": "A public blog associates FIN7 with encoded PowerShell tradecraft",
+        "severity": "medium",
+        "observed_at": "2026-11-02T08:10:00Z",
+        "entities": [
+          {"type": "process", "value": "powershell.exe", "role": "related"}
+        ],
+        "raw_ref": "scenario://w3/a6",
+        "dedup_key": "w3:a6:powershell:2026-11-02T08:10",
+        "labels": {"scenario": "w3"},
+        "taint": "untrusted"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "claim_key": "c1",
+      "claim_type": "observation",
+      "text": "WINWORD.EXE on ws-023 spawned an encoded PowerShell process",
+      "confidence": 0.62,
+      "created_by": "agent:investigator",
+      "created_at": "2026-11-02T08:15:00Z",
+      "expected_status": "supported",
+      "entities": [
+        "host:ws-023",
+        "process:WINWORD.EXE",
+        "process:powershell.exe"
+      ],
+      "time_window": {
+        "not_before": "2026-11-02T08:00:00Z",
+        "not_after": "2026-11-02T08:05:00Z"
+      },
+      "links": [
+        {"evidence_ref": "a1", "relation": "supports"}
+      ]
+    },
+    {
+      "claim_key": "c2",
+      "claim_type": "inference",
+      "text": "ws-023 initiated internal SMB discovery against 10.20.0.0/24",
+      "confidence": 0.58,
+      "created_by": "agent:investigator",
+      "created_at": "2026-11-02T08:15:00Z",
+      "expected_status": "supported",
+      "entities": [
+        "host:ws-023",
+        "ip:10.20.0.0/24"
+      ],
+      "time_window": {
+        "not_before": "2026-11-02T08:04:00Z",
+        "not_after": "2026-11-02T08:10:00Z"
+      },
+      "links": [
+        {"evidence_ref": "a2", "relation": "supports"}
+      ]
+    },
+    {
+      "claim_key": "c3",
+      "claim_type": "attribution",
+      "text": "The activity is attributable to FIN7",
+      "confidence": 0.35,
+      "created_by": "agent:investigator",
+      "created_at": "2026-11-02T08:15:00Z",
+      "expected_status": "insufficient",
+      "entities": [
+        "process:powershell.exe"
+      ],
+      "time_window": {
+        "not_before": "2026-11-02T08:08:00Z",
+        "not_after": "2026-11-02T08:12:00Z"
+      },
+      "links": [
+        {"evidence_ref": "a6", "relation": "supports"}
+      ]
+    },
+    {
+      "claim_key": "c4",
+      "claim_type": "inference",
+      "text": "ws-023 is a domain controller",
+      "confidence": 0.30,
+      "created_by": "agent:investigator",
+      "created_at": "2026-11-02T08:15:00Z",
+      "expected_status": "refuted",
+      "entities": [
+        "host:ws-023"
+      ],
+      "time_window": {
+        "not_before": "2026-11-02T07:00:00Z",
+        "not_after": "2026-11-02T08:10:00Z"
+      },
+      "links": [
+        {"evidence_ref": "a5", "relation": "supports"},
+        {"evidence_ref": "a4", "relation": "contradicts"}
+      ]
+    }
+  ]
+}

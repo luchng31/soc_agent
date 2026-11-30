@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soc-agent.local/schemas/evidence.schema.json",
+  "title": "Evidence",
+  "description": "可引用的证据记录。PostgreSQL 为事实源，Neo4j 为派生图。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidence_id",
+    "case_id",
+    "source_type",
+    "source_group",
+    "source",
+    "observed_at",
+    "collected_at",
+    "content_hash",
+    "trust",
+    "entity_refs",
+    "summary"
+  ],
+  "properties": {
+    "evidence_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "alert",
+        "edr",
+        "ndr",
+        "waf",
+        "identity",
+        "asset",
+        "threat_intel",
+        "sandbox",
+        "ticket",
+        "knowledge",
+        "other",
+        "analyst_verdict"
+      ]
+    },
+    "source_group": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "用于判断来源独立性，例如 edr/ndr/identity/asset/threat_intel"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "trust": {
+      "type": "string",
+      "enum": ["trusted", "untrusted", "mixed", "derived"]
+    },
+    "entity_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "raw_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "tool_call_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "derived_from": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "experiment_id": "pilot-w3-w4-w5",
+  "name": "Evidence-model phishing lateral, ExCyTIn sample incident 38 and risk-tiered response credential abuse pilot",
+  "scenarios": [
+    {
+      "id": "w3-phishing-lateral",
+      "scenario_path": "scenarios/w3_phishing_lateral/scenario.json",
+      "expected": {
+        "alerts": 6,
+        "evidence": 6,
+        "claims": 4,
+        "case_status": "needs_human",
+        "claim_statuses": {
+          "c1": "supported",
+          "c2": "supported",
+          "c3": "insufficient",
+          "c4": "refuted"
+        }
+      }
+    },
+    {
+      "id": "w4-excytin-38",
+      "scenario_path": "scenarios/w4_excytin_38/scenario.json",
+      "expected": {
+        "alerts": 16,
+        "evidence": 16,
+        "claims": 5,
+        "case_status": "needs_human",
+        "claim_statuses": {
+          "c1_process_injection": "supported",
+          "c2_remote_ip": "supported",
+          "c3_user_context": "supported",
+          "c4_single_host": "refuted",
+          "c5_exfiltration": "insufficient"
+        }
+      }
+    },
+    {
+      "id": "w5-credentials",
+      "scenario_path": "scenarios/w5_credentials/w5_credentials_scenario.json",
+      "expected": {
+        "alerts": 10,
+        "evidence": 10,
+        "claims": 6,
+        "case_status": "needs_human",
+        "claim_statuses": {
+          "c1_spray_attempt": "supported",
+          "c2_mfa_fatigue": "supported",
+          "c3_account_compromise": "supported",
+          "c4_sanctioned_egress": "refuted",
+          "c5_mailbox_exfiltration": "insufficient",
+          "c6_disable_account_rationale": "supported"
+        }
+      }
+    }
+  ]
+}

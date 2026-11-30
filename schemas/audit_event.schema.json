@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soc-agent.local/schemas/audit_event.schema.json",
+  "title": "AuditEvent",
+  "description": "按 Case 追加写入的审计事件，prev_hash/event_hash 形成 hash chain。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "trace_id",
+    "case_id",
+    "event_seq",
+    "actor",
+    "event_type",
+    "occurred_at",
+    "payload",
+    "prev_hash",
+    "event_hash"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "例如 agent:planner、user:alice、service:api"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "case.created",
+        "alert.ingested",
+        "case.status_changed",
+        "agent.step",
+        "tool.called",
+        "evidence.added",
+        "claim.created",
+        "claim.verified",
+        "case.evidence_snapshot_updated",
+        "action.proposed",
+        "approval.recorded",
+        "action.executed",
+        "action.failed",
+        "action.rolled_back",
+        "policy.denied",
+        "case.closed"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "第一条为 64 个 0"
+    },
+    "event_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

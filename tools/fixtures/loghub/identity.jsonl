@@ -1,0 +1,5 @@
+{"observed_at": "2026-11-05T01:00:05Z", "source_type": "identity", "event": {"source": "identity", "event_type": "logon_success", "user": "alice", "src_ip": "203.0.113.9", "hostname": "workstation-77", "title": "interactive logon success"}}
+{"observed_at": "2026-11-05T01:04:15Z", "source_type": "identity", "event": {"source": "identity", "event_type": "logon_success", "user": "alice", "src_ip": "203.0.113.9", "hostname": "workstation-77", "title": "lateral logon attempt to server-22"}}
+{"observed_at": "2026-11-05T00:20:00Z", "source_type": "identity", "event": {"source": "identity", "event_type": "logon_success", "user": "alice", "src_ip": "203.0.113.9", "hostname": "workstation-77", "title": "early morning logon"}}
+{"observed_at": "2026-11-05T01:02:00+00:00", "source_type": "identity", "event": {"source": "identity", "event_type": "vpn_saml", "user": "alice", "src_ip": "203.0.113.9", "title": "vpn saml authentication"}}
+{"observed_at": "2026-11-05T01:03:00Z", "source_type": "identity", "event": {"source": "identity", "event_type": "logon_failure", "user": "bob", "src_ip": "198.51.100.77", "hostname": "workstation-88", "title": "logon failure for bob"}}

