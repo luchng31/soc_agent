@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行时产物（不入库）
+var/
+runs/
+*.db
+*.sqlite*
+*.log
+*.tgz
+backups/
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/
+.env
+
+# agent session artifacts
+.omo/
