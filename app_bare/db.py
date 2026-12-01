@@ -184,7 +184,13 @@ class Connection:
         if self.is_postgres:
             text, values = translate_sql(text, values)
         try:
-            cursor = self._raw.execute(text, values)
+            if self.is_postgres:
+                # psycopg performs client-side placeholder parsing whenever
+                # params is a sequence (even empty), so literal '%' in DDL
+                # breaks; sqlite3 in turn rejects None, so scope to PG only.
+                cursor = self._raw.execute(text, values or None)
+            else:
+                cursor = self._raw.execute(text, values)
         except Exception as exc:
             raise _translate_exception(exc) from exc
         if self.is_postgres:
