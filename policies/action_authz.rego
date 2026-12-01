@@ -28,23 +28,23 @@ controlled_actions := {
   "disable_user",
 }
 
-l0_base {
+l0_base if {
   input.action.risk_tier == "L0"
   read_only_actions[input.action.action_type]
 }
 
-l0_ok {
+l0_ok if {
   l0_base
   input.operation == "propose"
 }
 
-l0_ok {
+l0_ok if {
   l0_base
   input.operation == "execute"
   input.action.status == "approved"
 }
 
-l1_base {
+l1_base if {
   input.action.risk_tier == "L1"
   reversible_actions[input.action.action_type]
   input.claim.status == "supported"
@@ -55,18 +55,18 @@ l1_base {
   input.action.idempotency_key != ""
 }
 
-l1_ok {
+l1_ok if {
   l1_base
   input.operation == "propose"
 }
 
-l1_ok {
+l1_ok if {
   l1_base
   input.operation == "execute"
   input.action.status == "approved"
 }
 
-l2_base {
+l2_base if {
   input.action.risk_tier == "L2"
   controlled_actions[input.action.action_type]
   input.claim.status == "supported"
@@ -77,7 +77,7 @@ l2_base {
   input.action.idempotency_key != ""
 }
 
-l2_propose_ok {
+l2_propose_ok if {
   l2_base
   input.operation == "propose"
   input.action.status == "proposed"
@@ -87,7 +87,7 @@ l2_propose_ok {
 # 高置信度自动批准：claim 已验证且置信度达到阈值。
 # Python 侧阈值默认 0.85，可用 SOC_L2_AUTO_CONFIDENCE 覆盖；
 # 活跃误报（FP）降级在 actions.py 查库完成，不在本策略内表达。
-l2_auto_ok {
+l2_auto_ok if {
   l2_base
   input.operation == "propose"
   input.action.status == "proposed"
@@ -95,7 +95,7 @@ l2_auto_ok {
   to_number(input.claim.confidence) >= 0.85
 }
 
-l2_execute_ok {
+l2_execute_ok if {
   l2_base
   input.operation == "execute"
   input.action.status == "approved"
@@ -107,41 +107,41 @@ l2_execute_ok {
 }
 
 # 策略自动批准的审批行 approver 以 policy: 开头（当前为 policy:rta）。
-l2_execute_auto_ok {
+l2_execute_auto_ok if {
   l2_execute_ok
   startswith(input.approval.approver, "policy:")
 }
 
-decision := {"allow": true, "reason": "l0_read_only"} {
+decision := {"allow": true, "reason": "l0_read_only"} if {
   l0_ok
 }
 
-decision := {"allow": true, "reason": "l1_reversible"} {
+decision := {"allow": true, "reason": "l1_reversible"} if {
   l1_ok
 }
 
-decision := {"allow": true, "reason": "l2_auto_high_confidence"} {
+decision := {"allow": true, "reason": "l2_auto_high_confidence"} if {
   l2_auto_ok
 }
 
-decision := {"allow": true, "reason": "l2_pending_approval"} {
+decision := {"allow": true, "reason": "l2_pending_approval"} if {
   l2_propose_ok
 }
 
-decision := {"allow": true, "reason": "l2_policy_auto_approved"} {
+decision := {"allow": true, "reason": "l2_policy_auto_approved"} if {
   l2_execute_auto_ok
 }
 
-decision := {"allow": true, "reason": "l2_human_approved"} {
+decision := {"allow": true, "reason": "l2_human_approved"} if {
   l2_execute_ok
   not l2_execute_auto_ok
 }
 
-decision := {"allow": false, "reason": "l3_never_allowed"} {
+decision := {"allow": false, "reason": "l3_never_allowed"} if {
   input.action.risk_tier == "L3"
 }
 
-decision := {"allow": false, "reason": "protected_target"} {
+decision := {"allow": false, "reason": "protected_target"} if {
   input.action.risk_tier != "L0"
   input.action.risk_tier != "L3"
   input.action.target.protected == true
