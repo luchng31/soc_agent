@@ -100,7 +100,10 @@ services:
     restart: unless-stopped
 
   minio:
-    image: minio/minio:latest
+    # minio/minio was removed from Docker Hub (community edition went
+    # source-only). Silo (pgsty/silo) is the actively maintained AGPL
+    # community fork of MinIO: https://github.com/pgsty/silo/releases
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${SOC_MINIO_ACCESS_KEY:-socagent}
