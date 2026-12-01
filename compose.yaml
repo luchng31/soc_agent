@@ -80,11 +80,11 @@ services:
     volumes:
       - neo4jdata:/data
     healthcheck:
-      test: ["CMD-SHELL", "cypher-shell -u neo4j -p ${SOC_NEO4J_PASSWORD:-socagent} 'RETURN 1' || exit 1"]
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p '${SOC_NEO4J_PASSWORD:-socagent}' 'RETURN 1' || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 30
-      start_period: 30s
+      start_period: 90s
     restart: unless-stopped
 
   redis:
