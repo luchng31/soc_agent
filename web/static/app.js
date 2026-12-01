@@ -815,11 +815,81 @@ function analysisChainHtml(s) {
   </section>`;
 }
 
+function attackStageIcon(key) {
+  const paths = {
+    delivery: '<rect x="2.2" y="2.6" width="11.6" height="8.2" rx="1.4"></rect><path d="M2.8 3.5 8 7.2l5.2-3.7"></path><path d="M8 11v2.4"></path><path d="m6.7 12.1 1.3 1.4 1.3-1.4"></path>',
+    execution: '<rect x="2" y="2.8" width="12" height="10.4" rx="1.6"></rect><path d="m4.9 6.1 2.1 1.9-2.1 1.9"></path><path d="M8.4 10h2.9"></path>',
+    persistence: '<circle cx="8" cy="8" r="5.6"></circle><path d="M8 4.9V8l2.2 1.3"></path><path d="M2.2 4.2 3.5 2.9"></path>',
+    impact: '<circle cx="8" cy="8" r="5.6"></circle><circle cx="8" cy="8" r="2.5"></circle><path d="M8 1.2v1.7M8 13.1v1.7M1.2 8h1.7M13.1 8h1.7"></path>',
+    exfil: '<path d="M4.2 12.4H3.1a2.2 2.2 0 0 1-.4-4.4A3.6 3.6 0 0 1 9.4 6a2.9 2.9 0 0 1 3.5 2.7 2 2 0 0 1-.5 3.7h-.9"></path><path d="M8 13V7.4"></path><path d="m5.9 9.5 2.1-2.1 2.1 2.1"></path>',
+  };
+  return `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[key] || paths.impact}</svg>`;
+}
+
+function attackStateLabel(state) {
+  if (state === "evidence") return "有证据";
+  if (state === "attention") return "待确认";
+  return "无证据";
+}
+
+function attackDetailHtml(stage) {
+  const id = `attack-detail-${stage.key}`;
+  const heading = `<div class="attack-detail-head"><div class="attack-detail-meta"><span class="attack-detail-num">${esc(stage.number)}</span><span>${esc(stage.label)}</span><span class="attack-detail-count">${stage.rows.length} 条证据</span></div><h3>${esc(stage.title)}</h3></div>`;
+  if (!stage.rows.length) {
+    const text = stage.state === "attention"
+      ? "该阶段尚未形成可采信的证据：影响边界未被证据闭合，需人工确认后更新链路结论。"
+      : `链路在此中断：${stage.empty || "该阶段没有直接证据"}；可补充该阶段遥测后重新分析。`;
+    return `<div class="attack-detail" id="${esc(id)}" data-attack-detail="${esc(stage.key)}" role="region" aria-labelledby="attack-card-${esc(stage.key)}" hidden>${heading}<p class="attack-detail-gap" data-tone="${esc(stage.state)}">${esc(text)}</p></div>`;
+  }
+  const rows = stage.rows.map((evidence) => `
+    <li class="attack-evidence-row">
+      <p class="attack-evidence-summary">${esc(evidence.summary || "")}</p>
+      <div class="attack-evidence-meta"><span class="mono">${esc(evidence.source_type || "unknown")} · ${esc(evidence.trust || "unknown")} · ${esc(formatDate(evidence.observed_at))}</span><span class="mono attack-evidence-id">${esc(shortId(evidence.evidence_id))}</span></div>
+    </li>`).join("");
+  const hint = stage.rows.length > 5 ? `<p class="attack-scroll-hint">共 ${stage.rows.length} 条证据，列表内可滚动查看</p>` : "";
+  return `<div class="attack-detail" id="${esc(id)}" data-attack-detail="${esc(stage.key)}" role="region" aria-labelledby="attack-card-${esc(stage.key)}" hidden>${heading}<ul class="attack-evidence-list">${rows}</ul>${hint}</div>`;
+}
+
 function attackPathHtml(s) {
+  const chevron = '<svg viewBox="0 0 8 8" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1.5 1.5 5 4 1.5 6.5"></path></svg>';
+  const meter = s.stages.map((stage) => `<span data-state="${esc(stage.state)}"></span>`).join("");
+  const cards = s.stages.map((stage, index) => {
+    const next = s.stages[index + 1];
+    let tone = "gap";
+    if (next) {
+      if (stage.rows.length && next.rows.length) tone = "solid";
+      else if (next.state === "attention") tone = "attention";
+    }
+    const connector = next ? `<span class="attack-connector" data-tone="${tone}" aria-hidden="true">${chevron}</span>` : "";
+    const flag = stage.state === "attention" ? '<span class="attack-flag">待人工确认</span>' : "";
+    return `<li class="attack-step" data-state="${esc(stage.state)}" data-stage="${esc(stage.key)}">
+      ${flag}
+      <button type="button" class="attack-card" id="attack-card-${esc(stage.key)}" data-attack-stage="${esc(stage.key)}" aria-expanded="false" aria-controls="attack-detail-${esc(stage.key)}" aria-label="${esc(stage.number)} ${esc(stage.label)} ${esc(stage.title)}，${stage.rows.length} 条证据，${attackStateLabel(stage.state)}">
+        <span class="attack-card-top"><span class="attack-icon">${attackStageIcon(stage.key)}</span><span class="attack-state">${attackStateLabel(stage.state)}</span></span>
+        <span class="attack-card-meta"><span class="attack-num">${esc(stage.number)}</span><span class="attack-label">${esc(stage.label)}</span></span>
+        <strong class="attack-title">${esc(stage.title)}</strong>
+        <span class="attack-summary">${esc(stage.summary)}</span>
+        <span class="attack-card-foot"><span>${stage.rows.length} 条证据</span><span class="attack-open"><span class="attack-open-show">${stage.rows.length ? "查看证据" : "查看说明"}</span><span class="attack-open-hide">收起</span></span></span>
+      </button>
+      ${connector}
+    </li>`;
+  }).join("");
   return `<section class="attack-panel">
-    <div class="panel-head"><div><h2>攻击链路重建</h2></div><span class="analysis-status">${s.covered} / 5 阶段有证据</span></div>
-    <ol class="attack-path">${s.stages.map((x) => `<li class="attack-step" data-state="${x.state}"><div class="attack-top"><span class="attack-num">${esc(x.number)}</span><span class="attack-label">${x.label}</span><span class="attack-count">${x.rows.length} 条</span></div><strong>${esc(x.title)}</strong><p>${esc(x.summary)}</p></li>`).join("")}</ol>
-    <p class="attack-note">AI 只展示有证据支撑的路径；${s.insufficient.length ? "数据外传仍待确认。" : "证据链已闭合。"}</p>
+    <div class="panel-head attack-head">
+      <div><h2>攻击链路重建</h2><p class="attack-subtitle">按攻击阶段还原证据链，虚线标出仍缺证据的环节。</p></div>
+      <div class="attack-status"><span class="analysis-status">${s.covered} / 5 阶段有证据</span><span class="attack-meter" aria-hidden="true">${meter}</span></div>
+    </div>
+    <div class="attack-canvas">
+      <ol class="attack-path">${cards}</ol>
+      <div class="attack-details">${s.stages.map(attackDetailHtml).join("")}</div>
+      <div class="attack-legend">
+        <span class="attack-legend-item" data-state="evidence"><i aria-hidden="true"></i>证据支撑</span>
+        <span class="attack-legend-item" data-state="attention"><i aria-hidden="true"></i>待确认</span>
+        <span class="attack-legend-item" data-state="empty"><i aria-hidden="true"></i>无证据</span>
+        <span class="attack-legend-hint">点击阶段卡片查看证据</span>
+      </div>
+      <p class="attack-note">实线表示相邻阶段均有证据支撑，虚线表示证据缺口。${s.insufficient.length ? "数据外传仍待确认，需人工复核后再更新链路结论。" : "证据链已闭合。"}</p>
+    </div>
   </section>`;
 }
 
@@ -1502,6 +1572,42 @@ function wireWorkspace(caseData, report, graph, token, mode) {
 
   wireCaseOps(caseData, token, mode);
   wireGraph(graph);
+  wireAttackPath();
+}
+
+function wireAttackPath() {
+  const panel = $(".attack-panel");
+  if (!panel) return;
+  const cards = $all(".attack-card", panel);
+  if (!cards.length) return;
+
+  const setOpen = (card, open) => {
+    const detail = document.getElementById(card.getAttribute("aria-controls") || "");
+    if (!detail) return;
+    card.setAttribute("aria-expanded", open ? "true" : "false");
+    const step = card.closest(".attack-step");
+    if (step) step.classList.toggle("is-open", open);
+    detail.hidden = !open;
+  };
+
+  for (const card of cards) {
+    card.addEventListener("click", () => {
+      const willOpen = card.getAttribute("aria-expanded") !== "true";
+      for (const other of cards) {
+        if (other !== card) setOpen(other, false);
+      }
+      setOpen(card, willOpen);
+    });
+  }
+
+  panel.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const openCard = cards.find((card) => card.getAttribute("aria-expanded") === "true");
+    if (!openCard) return;
+    event.preventDefault();
+    setOpen(openCard, false);
+    openCard.focus();
+  });
 }
 
 function wireCaseOps(caseData, token, mode) {
@@ -2504,27 +2610,20 @@ function renderLogin(message = "") {
   app.innerHTML = `
     <section class="surface login-panel">
       <h1>登录 SOC-Agent</h1>
-      <p class="muted">使用账号密码建立服务端会话。密码不会写入前端代码或 localStorage。</p>
+      <p class="muted">使用 API token 或 OIDC access token 建立服务端会话。令牌不会写入前端代码或 localStorage。</p>
       ${message ? `<p class="form-error">${esc(message)}</p>` : ""}
       <form id="login-form" class="login-form">
-        <label class="field"><span>用户名</span><input name="username" autocomplete="username" required></label>
-        <label class="field"><span>密码</span><input type="password" name="password" autocomplete="current-password" required></label>
-        <details class="small muted"><summary>本地裸机兼容（token）</summary>
-          <label class="field"><span>访问令牌</span><input type="password" name="token" autocomplete="off"></label>
-        </details>
+        <label class="field"><span>访问令牌</span><input type="password" name="token" autocomplete="off" required></label>
         <div class="form-actions"><button type="submit" class="primary">登录</button></div>
       </form>
-      <p class="small muted">AI/自动化调用请使用服务端配置的 service token，不要使用人工账号。</p>
+      <p class="small muted">静态模式使用服务端配置的 analyst/approver token；OIDC 模式粘贴 access token。</p>
     </section>
   `;
   const form = $("#login-form");
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const data = new FormData(form);
-    const username = String(data.get("username") || "").trim();
-    const password = String(data.get("password") || "");
-    const token = String(data.get("token") || "").trim();
-    if (!token && (!username || !password)) return;
+    const token = String(new FormData(form).get("token") || "").trim();
+    if (!token) return;
     const button = form.querySelector("button[type=submit]");
     const done = setBusy(button, "登录中…");
     try {
@@ -2532,12 +2631,11 @@ function renderLogin(message = "") {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify(token ? { token } : { username, password }),
+        body: JSON.stringify({ token }),
       });
-      if (response.status === 404) {
-        if (!token) {
-          throw new ApiError("登录失败：该服务端不支持账号密码登录");
-        }
+      if (response.status === 404 || response.status === 401) {
+        // 该本地服务未实现会话接口（返回 401/404）时，回退到 Bearer token；
+        // 随后 /v1/me 仍会用同一 token 做真实校验，错误 token 不会通过。
         window.sessionStorage.setItem("soc-agent.token", token);
         if (await loadIdentity()) {
           renderRoute();
